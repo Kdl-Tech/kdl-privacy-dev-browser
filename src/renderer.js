@@ -257,6 +257,7 @@ document.getElementById('home').onclick = () => cur() && cur().loadURL(homeURL()
 function setLock(state) { lock.dataset.state = state; }
 
 function updateBar(url) {
+  refreshAdb(url);
   if (isHome(url)) { urlbar.value = ''; setLock('neutral'); updateStar(url); return; }
   urlbar.value = url;
   if (url.startsWith('https://')) setLock('secure');
@@ -615,7 +616,7 @@ document.getElementById('btn-settings').onclick = () => {
   document.getElementById('s-hist').onchange = (e) => { settings.noHistory = e.target.checked; saveSettings(); };
   document.getElementById('s-close').onchange = (e) => { settings.clearOnClose = e.target.checked; saveSettings(); window.kdl.clearOnClose(e.target.checked); };
   document.getElementById('s-3pc').onchange = async (e) => { settings.block3p = e.target.checked; saveSettings(); await window.kdl.thirdPartyCookies(e.target.checked); };
-  document.getElementById('s-trk').onchange = async (e) => { settings.trackers = e.target.checked; saveSettings(); await window.kdl.trackers(e.target.checked); };
+  document.getElementById('s-trk').onchange = async (e) => { settings.trackers = e.target.checked; saveSettings(); await window.kdl.trackers(e.target.checked); refreshAdb(); };
   document.getElementById('s-clearnow').onclick = async () => { playClearFX(); await window.kdl.clearAll(); toast(tr('settings.cleared')); };
 };
 
@@ -995,6 +996,86 @@ async function openSitePanel() {
   document.getElementById('site-reset').onclick = async () => { await window.kdl.permReset(origin); toast(tr('site.permsReset')); openSitePanel(); };
 }
 document.getElementById('btn-site').onclick = () => openSitePanel();
+
+// ===========================================================================
+// Bloqueur de publicités (T-122) : bouclier + compteur dans la barre d'adresse,
+// liste blanche par site, listes EasyList / EasyPrivacy locales.
+// ===========================================================================
+// Éléments lus à l'appel : updateBar() peut tourner avant que ce bloc du script soit évalué.
+function showAdbCount(n, enabled, allowed) {
+  const btnAdb = document.getElementById('btn-adb'), adbN = document.getElementById('adb-n');
+  const off = !enabled || allowed;
+  btnAdb.classList.toggle('is-on', !off);
+  btnAdb.classList.toggle('is-off', off);
+  adbN.textContent = !off && n > 0 ? (n > 999 ? '999+' : String(n)) : '';
+  btnAdb.title = off ? tr('adb.offBadge') : tr('adb.title') + (n > 0 ? ' · ' + n : '');
+}
+async function refreshAdb(url) {
+  const w = cur();
+  let u = url; try { u = u || (w && w.getURL()); } catch { /* pas prêt */ }
+  const btnAdb = document.getElementById('btn-adb');
+  if (!btnAdb) return;
+  if (!w || isHome(u) || !/^https?:/i.test(u || '')) { btnAdb.hidden = true; return; }
+  btnAdb.hidden = false;
+  try { const r = await window.kdl.trackersCount(w.getWebContentsId()); showAdbCount(r.count, r.enabled, r.allowed); } catch { /* onglet pas prêt */ }
+}
+window.kdl.onAdblockCount((d) => {
+  const w = cur();
+  try { if (w && d.wcId === w.getWebContentsId()) refreshAdb(); } catch { /* */ }
+});
+function adbListesHtml(info) {
+  if (!info.ready) return `<div class="row"><span class="k">EasyList / EasyPrivacy</span><span class="v">${tr('adb.loading')}</span></div>`;
+  return info.listes.map((l) => `<div class="row"><span class="k">${l.id === 'easylist' ? 'EasyList' : 'EasyPrivacy'}</span>
+    <span class="v">${esc(l.version)} · ${l.source === 'maj' ? tr('adb.updated') : tr('adb.builtin')}</span></div>`).join('');
+}
+async function openAdblockPanel() {
+  const w = cur();
+  let trk = { enabled: settings.trackers !== false, count: 0, site: '', allowed: false };
+  try { trk = await window.kdl.trackersCount(w.getWebContentsId()); } catch { /* */ }
+  const info = await window.kdl.adblockInfo();
+  const allowRows = info.allow.length
+    ? info.allow.map((s) => `<div class="adb-site"><span>${esc(s)}</span><button class="btn-full adb-rm" data-site="${esc(s)}" style="width:auto;margin:0;padding:2px 10px">${tr('adb.remove')}</button></div>`).join('')
+    : `<small class="muted">${tr('adb.allowEmpty')}</small>`;
+  showPanel(tr('adb.title'), `
+    ${trk.site ? `<div class="adb-big" id="adb-big">${trk.enabled && !trk.allowed ? trk.count : 0}</div>
+    <small class="muted">${tr('adb.onPage')}</small>
+    <div class="field" style="padding-top:10px"><label for="adb-site">${tr('adb.thisSite', { site: esc(trk.site) })}</label>
+      <input type="checkbox" id="adb-site" ${trk.allowed ? '' : 'checked'} ${trk.enabled ? '' : 'disabled'}></div>` : ''}
+    <div class="field"><label for="adb-global">${tr('adb.global')}</label>
+      <input type="checkbox" id="adb-global" ${trk.enabled ? 'checked' : ''}></div>
+    <div class="field" style="padding-top:8px"><label>${tr('adb.allowList')}</label></div>
+    ${allowRows}
+    <div class="field" style="padding-top:8px"><label>${tr('adb.lists')}</label></div>
+    ${adbListesHtml(info)}
+    <div class="field"><label for="adb-auto">${tr('adb.auto')}</label>
+      <input type="checkbox" id="adb-auto" ${info.autoUpdate ? 'checked' : ''}></div>
+    <button id="adb-now" class="btn-full">${tr('adb.updateNow')}</button>
+    <small class="muted">${tr('adb.note')}</small>
+  `);
+  const reloadCur = () => { try { cur().reload(); } catch { /* */ } };
+  const siteBox = document.getElementById('adb-site');
+  if (siteBox) siteBox.onchange = async (e) => {
+    const r = await window.kdl.adblockAllow(trk.site, !e.target.checked);
+    if (r.ok) { toast(r.allowed ? tr('adb.allowedToast', { site: r.site }) : tr('adb.blockedToast', { site: r.site })); reloadCur(); openAdblockPanel(); }
+  };
+  document.getElementById('adb-global').onchange = async (e) => {
+    settings.trackers = e.target.checked; saveSettings();
+    await window.kdl.trackers(e.target.checked); reloadCur(); openAdblockPanel();
+  };
+  panelBody.querySelectorAll('.adb-rm').forEach((b) => b.onclick = async () => {
+    await window.kdl.adblockAllow(b.dataset.site, false);
+    if (trk.site === b.dataset.site) reloadCur();
+    openAdblockPanel();
+  });
+  document.getElementById('adb-auto').onchange = async (e) => { await window.kdl.adblockAutoUpdate(e.target.checked); };
+  document.getElementById('adb-now').onclick = async (e) => {
+    e.target.disabled = true; toast(tr('adb.updating'));
+    const r = await window.kdl.adblockUpdateNow();
+    toast(r.ok ? (r.majs && r.majs.length ? tr('adb.updateOk') : tr('adb.updateNone')) : tr('adb.updateFail', { error: (r.erreurs || []).join(' ; ') }), 4000);
+    openAdblockPanel();
+  };
+}
+document.getElementById('btn-adb').onclick = (e) => { e.preventDefault(); openAdblockPanel(); };
 
 // ===========================================================================
 // Espaces de travail & sessions (local)

@@ -1,0 +1,23 @@
+Listes de filtrage embarquées dans KDL Privacy Dev Browser
+==========================================================
+
+easylist.txt     EasyList      https://easylist.to/easylist/easylist.txt
+easyprivacy.txt  EasyPrivacy   https://easylist.to/easylist/easyprivacy.txt
+
+Auteurs : The EasyList authors (https://easylist.to/).
+Copie embarquée le 27/11/2026 (EasyList 202611271701, EasyPrivacy 202611271703), sans modification.
+
+Licence : ces listes sont distribuées sous double licence, au choix
+  - GNU General Public License, version 3 ou ultérieure (https://www.gnu.org/licenses/gpl-3.0.html)
+  - Creative Commons Attribution-ShareAlike 3.0 Unported ou ultérieure (https://creativecommons.org/licenses/by-sa/3.0/)
+Texte officiel : https://easylist.to/pages/licence.html
+
+KDL Privacy Dev Browser les utilise comme données, dans des fichiers séparés et non modifiés,
+sous la licence CC BY-SA 3.0 (attribution ci-dessus). Le code de l'application reste sous licence MIT.
+
+Mise à jour : facultative, désactivée par défaut. Si l'utilisateur l'active, l'application
+télécharge au plus une fois par semaine ces deux fichiers depuis les adresses officielles
+ci-dessus et les range dans son dossier de données (adblock/listes). Aucune autre donnée n'est envoyée.
+
+Moteur de filtrage : @ghostery/adblocker (Mozilla Public License 2.0),
+https://github.com/ghostery/adblocker — utilisé sans modification depuis node_modules.

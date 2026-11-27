@@ -138,20 +138,86 @@ function focusHome() {
   mainWindow.focus();
 }
 
-// Bloqueur de pisteurs et de publicités (liste embarquée, actif par défaut).
+// Bloqueur de pisteurs et de publicités (actif par défaut, 100 % local).
+// 1) liste de domaines KDL (instantanée) ; 2) moteur EasyList + EasyPrivacy (src/adblock.js), chargé juste
+// après l'ouverture de la fenêtre (cache sérialisé dans userData) ; 3) masquage cosmétique des emplacements vides.
+const Adblock = require('./adblock');
 const TRACKERS = new Set(require('./bloqueur-liste'));
 let blockTrackers = true;
-const blockedCount = new Map(); // webContentsId -> { top, n }
+let adb = null;                                   // { moteur, info } une fois chargé
+const adbDir = () => path.join(app.getPath('userData'), 'adblock');
+const adbPrefsFile = () => path.join(adbDir(), 'reglages.json');
+const adbPrefs = { allow: [], autoUpdate: false, lastUpdate: 0 };
+const adbAllow = new Set();
+function adbLoadPrefs() {
+  try { Object.assign(adbPrefs, JSON.parse(fs.readFileSync(adbPrefsFile(), 'utf8'))); } catch { /* premier lancement */ }
+  adbAllow.clear();
+  for (const s of Array.isArray(adbPrefs.allow) ? adbPrefs.allow : []) { const k = Adblock.cleSite(s); if (k) adbAllow.add(k); }
+}
+function adbSavePrefs() {
+  adbPrefs.allow = [...adbAllow].sort();
+  try { fs.mkdirSync(adbDir(), { recursive: true }); fs.writeFileSync(adbPrefsFile(), JSON.stringify(adbPrefs, null, 2)); } catch { /* */ }
+}
+function adbLoadEngine() {
+  try { adb = Adblock.chargerMoteur({ dossierMaj: path.join(adbDir(), 'listes'), fichierCache: path.join(adbDir(), 'moteur.bin') }); }
+  catch (e) { console.error('[adblock] moteur indisponible :', e && e.message); }
+}
+// Mise à jour facultative (désactivée par défaut) : au plus une fois par semaine, depuis easylist.to.
+async function adbUpdate(force) {
+  const { net } = require('electron');
+  const telecharger = async (url) => {
+    const r = await net.fetch(url, { headers: { 'User-Agent': 'KDL-Privacy-Browser' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  };
+  const etat = await Adblock.mettreAJourListes({ dossierMaj: path.join(adbDir(), 'listes'), telecharger, force: !!force });
+  if (etat.majs.length) { adbLoadEngine(); adbPrefs.lastUpdate = Date.now(); adbSavePrefs(); }
+  return etat;
+}
+const blocked = Adblock.creerCompteur();         // webContentsId -> pubs bloquées sur la page affichée
+const notifyTimers = new Map();
+function notifyCount(wc) {
+  const id = wc.id;
+  if (notifyTimers.has(id)) return;
+  notifyTimers.set(id, setTimeout(() => {
+    notifyTimers.delete(id);
+    try {
+      const host = wc.hostWebContents;
+      if (host && !host.isDestroyed() && !wc.isDestroyed()) host.send('kdl:adblock-count', { wcId: id, count: blocked.lire(id, wc.getURL()) });
+    } catch { /* onglet fermé */ }
+  }, 250));
+}
 function installTrackerBlocker(ses) {
-  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
-    if (!blockTrackers) return cb({});
+  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (d, cb) => {
+    if (!blockTrackers || !d.webContents) return cb({});
     let top = '';
-    try { top = d.webContents && !d.webContents.isDestroyed() ? d.webContents.getURL() : ''; } catch { /* */ }
-    if (!top || !shouldBlock(d.url, top, d.resourceType, TRACKERS)) return cb({});
-    const id = d.webContents.id, c = blockedCount.get(id);
-    if (c && c.top === top) c.n++; else blockedCount.set(id, { top, n: 1 });
-    cb({ cancel: true });
+    try { top = !d.webContents.isDestroyed() ? d.webContents.getURL() : ''; } catch { /* */ }
+    if (!top || Adblock.estAutorise(top, adbAllow)) return cb({});
+    let res = shouldBlock(d.url, top, d.resourceType, TRACKERS) ? { bloquer: true } : { bloquer: false };
+    if (!res.bloquer && adb) res = Adblock.decider(adb.moteur, { url: d.url, topUrl: top, resourceType: d.resourceType }, null);
+    if (!res.bloquer) return cb({});
+    blocked.ajouter(d.webContents.id, top);
+    notifyCount(d.webContents);
+    cb(res.redirection ? { redirectURL: res.redirection } : { cancel: true });
   });
+}
+// Masquage cosmétique : règles du site + règles génériques correspondant aux classes/ids réellement présents.
+// La collecte s'exécute dans un monde isolé (la page ne peut ni la voir ni la modifier).
+function injectCosmetics(wc) {
+  if (!blockTrackers || !adb || wc.isDestroyed()) return;
+  const url = wc.getURL();
+  if (!/^https?:/i.test(url) || Adblock.estAutorise(url, adbAllow)) return;
+  const css = Adblock.cssCosmetique(adb.moteur, url);
+  if (css) wc.insertCSS(css, { cssOrigin: 'user' }).catch(() => {});
+  const passe = () => {
+    if (wc.isDestroyed() || wc.getURL() !== url) return;
+    wc.executeJavaScriptInIsolatedWorld(1122, [{ code: Adblock.SCRIPT_DOM }]).then((dom) => {
+      const c2 = adb && Adblock.cssCosmetique(adb.moteur, url, dom);
+      if (c2 && !wc.isDestroyed()) wc.insertCSS(c2, { cssOrigin: 'user' }).catch(() => {});
+    }).catch(() => {});
+  };
+  passe();
+  setTimeout(passe, 2500);           // contenus chargés après coup
 }
 
 // Blocage cookies tiers (toggle depuis le renderer).
@@ -211,6 +277,10 @@ app.whenReady().then(() => {
     if (wc.getType() !== 'webview') return;
     // WebRTC : ne pas divulguer les IP locales/VPN via les candidats ICE.
     wc.setWebRTCIPHandlingPolicy('default_public_interface_only');
+    // Bloqueur : compteur remis à zéro à chaque nouvelle page, masquage cosmétique une fois le DOM prêt.
+    wc.on('did-navigate', (_ev, url) => { blocked.remettre(wc.id, url); notifyCount(wc); });
+    wc.on('dom-ready', () => injectCosmetics(wc));
+    wc.once('destroyed', () => blocked.oublier(wc.id));
     // window.open / target=_blank : nouvel onglet contrôlé, jamais de fenêtre Electron libre.
     wc.setWindowOpenHandler(({ url }) => {
       // Nouvel onglet dans la fenêtre qui contient la page (et donc dans sa session).
@@ -240,6 +310,12 @@ app.whenReady().then(() => {
 
   I18N.setLang(I18N.normalize(app.getLocale()) || 'fr');
   createWindow();
+  // Moteur du bloqueur chargé juste après l'ouverture (la liste de domaines protège dès la 1re requête).
+  adbLoadPrefs();
+  setTimeout(() => {
+    adbLoadEngine();
+    if (adbPrefs.autoUpdate) adbUpdate(false).catch(() => {});
+  }, 200);
 
   // Mise à jour automatique via GitHub Releases (uniquement en version installée).
   // electron-updater vérifie l'empreinte SHA-512 publiée (latest.yml) avant d'installer.
@@ -434,10 +510,31 @@ ipcSur.handle('kdl:screenshot', async (_e, wcId) => {
 
 ipcSur.handle('kdl:trackers', async (_e, enabled) => { blockTrackers = enabled !== false; return { ok: true, enabled: blockTrackers }; });
 ipcSur.handle('kdl:trackers-count', async (_e, wcId) => {
-  const c = blockedCount.get(Number(wcId));
   let top = '';
-  try { const { webContents } = require('electron'); const wc = webContents.fromId(Number(wcId)); top = wc ? wc.getURL() : ''; } catch { /* */ }
-  return { enabled: blockTrackers, count: c && c.top === top ? c.n : 0, list: TRACKERS.size };
+  try { const wc = webContents.fromId(Number(wcId)); top = wc ? wc.getURL() : ''; } catch { /* */ }
+  const site = Adblock.cleSite(top);
+  return { enabled: blockTrackers, count: blocked.lire(Number(wcId), top), list: TRACKERS.size, site, allowed: !!site && adbAllow.has(site), ready: !!adb };
+});
+// Liste blanche par site (domaine enregistrable), mémorisée dans userData/adblock/reglages.json.
+ipcSur.handle('kdl:adblock-allow', async (_e, site, allow) => {
+  const k = Adblock.cleSite(site);
+  if (!k) return { ok: false };
+  if (allow) adbAllow.add(k); else adbAllow.delete(k);
+  adbSavePrefs();
+  return { ok: true, site: k, allowed: adbAllow.has(k) };
+});
+ipcSur.handle('kdl:adblock-info', async () => ({
+  enabled: blockTrackers, ready: !!adb, listes: adb ? adb.info.listes : [], allow: [...adbAllow].sort(),
+  autoUpdate: !!adbPrefs.autoUpdate, lastUpdate: adbPrefs.lastUpdate || 0,
+}));
+ipcSur.handle('kdl:adblock-auto-update', async (_e, on) => {
+  adbPrefs.autoUpdate = !!on; adbSavePrefs();
+  if (on) adbUpdate(false).catch(() => {});
+  return { ok: true, autoUpdate: adbPrefs.autoUpdate };
+});
+ipcSur.handle('kdl:adblock-update-now', async () => {
+  try { const r = await adbUpdate(true); return { ...r, listes: adb ? adb.info.listes : [] }; }
+  catch (e) { return { ok: false, erreurs: [String(e && e.message || e)] }; }
 });
 
 ipcSur.handle('kdl:third-party-cookies', async (_e, enabled) => {

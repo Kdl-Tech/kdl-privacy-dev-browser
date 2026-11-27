@@ -22,6 +22,8 @@ function walk(dir) {
     if (entry.isDirectory()) { walk(full); continue; }
     if (!/\.(js|json|html|css|md|env|sh|txt)$/i.test(entry.name)) continue;
     if (entry.name === 'check-secrets.js') continue;
+    // Listes de filtrage publiques (EasyList…) : des règles comme a[href*="?token="] ne sont pas des secrets.
+    if (path.relative(ROOT, full).split(path.sep).join('/').startsWith('src/listes/')) continue;
     const txt = fs.readFileSync(full, 'utf8');
     for (const p of patterns) {
       if (p.re.test(txt)) {

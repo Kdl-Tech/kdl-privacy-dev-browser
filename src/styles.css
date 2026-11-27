@@ -154,6 +154,18 @@ body { display: flex; flex-direction: column; }
 #urlbar::placeholder { color: var(--muted); }
 #btn-fav.in-url { height: 28px; min-width: 28px; }
 #btn-fav.in-url svg { width: 17px; height: 17px; }
+/* Bloqueur de publicités : bouclier discret + nombre de pubs bloquées sur la page */
+#btn-adb.in-url { height: 28px; min-width: 28px; gap: 3px; padding: 0 6px; color: var(--muted); }
+#btn-adb.in-url svg { width: 16px; height: 16px; }
+#btn-adb.in-url:hover { color: var(--turq); }
+#btn-adb.is-on svg { stroke: var(--turq); }
+#btn-adb.is-off svg { opacity: .55; }
+#btn-adb.is-off::after { content: ''; position: absolute; width: 15px; height: 1.8px; background: currentColor; transform: rotate(-45deg); border-radius: 2px; }
+#btn-adb { position: relative; }
+.adb-n { font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--turq); min-width: 0; }
+.adb-n:empty { display: none; }
+.adb-site { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 13px; }
+.adb-big { font-size: 28px; font-weight: 700; color: var(--turq); line-height: 1.1; font-variant-numeric: tabular-nums; }
 
 /* Indicateur de sécurité (icône SVG selon l'état, sans emoji) */
 .lock {

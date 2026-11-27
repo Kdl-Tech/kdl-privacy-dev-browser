@@ -17,7 +17,7 @@ cd kdl-privacy-dev-browser && npm install && npm start
 
 | | |
 |---|---|
-| **Navigation privée** | DuckDuckGo par défaut, historique local minimal et désactivable, effacement à la fermeture, **bloqueur de pisteurs et de publicités intégré** (liste embarquée de 232 domaines, actif par défaut, compteur par page), blocage optionnel des cookies tiers, aucune télémétrie |
+| **Navigation privée** | DuckDuckGo par défaut, historique local minimal et désactivable, effacement à la fermeture, **bloqueur de pisteurs et de publicités intégré** (EasyList + EasyPrivacy embarquées et 232 domaines KDL, filtrage 100 % local, actif par défaut, bouclier et compteur dans la barre d'adresse, liste blanche par site, mise à jour hebdomadaire facultative), blocage optionnel des cookies tiers, aucune télémétrie |
 | **Outils développeur** | DevTools de la page, effacement des données du site en un clic (cookies, cache, local/sessionStorage), capture pleine page, modes bureau/tablette/mobile, panneau d'informations (URL, titre, domaine, HTTPS, user-agent) |
 | **Audit rapide** | titre, meta description, présence de H1, HTTPS, images sans `alt`, liens externes, verdict global |
 | **Mode lecture** | extraction propre, trois thèmes, taille et largeur réglables, temps de lecture, export Markdown, impression PDF |

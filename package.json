@@ -1,6 +1,6 @@
 {
   "name": "kdl-privacy-dev-browser",
-  "version": "1.8.2",
+  "version": "1.9.0",
   "description": "KDL Privacy Dev Browser — navigateur léger, privé et orienté développeur, avec IA locale facultative.",
   "main": "src/main.js",
   "author": "KDL-TECH",
@@ -15,7 +15,7 @@
     "dist:linux": "electron-builder --linux AppImage deb",
     "dist:win": "electron-builder --win nsis portable",
     "dist:mac": "electron-builder --mac dmg",
-    "test": "node test/privacy.test.js && node test/i18n.test.js && node --test test/theme.test.js test/bookmarks.test.js test/maj.test.js test/ipc-garde.test.js"
+    "test": "node test/privacy.test.js && node test/i18n.test.js && node --test test/adblock.test.js test/theme.test.js test/bookmarks.test.js test/maj.test.js test/ipc-garde.test.js"
   },
   "devDependencies": {
     "electron": "^45.2.3",
@@ -94,6 +94,7 @@
     }
   },
   "dependencies": {
+    "@ghostery/adblocker": "^2.20.3",
     "electron-updater": "^6.8.9"
   },
   "repository": {

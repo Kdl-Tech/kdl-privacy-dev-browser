@@ -1,5 +1,14 @@
 # Changelog — KDL Privacy Dev Browser
 
+## 1.9.0 — 05/12/2026 — Bloqueur de publicités intégré
+- Bloqueur de publicités complet, 100 % local : listes EasyList et EasyPrivacy embarquées (licence GPLv3 / CC BY-SA,
+  voir `src/listes/LICENCE-LISTES.txt`), moteur libre @ghostery/adblocker (MPL-2.0), en plus des 232 domaines KDL.
+  Bloque les requêtes publicitaires et de pistage, et masque les emplacements de pub vides (règles cosmétiques).
+  Essai réel sur adblock-tester.com : 46/100 sans le bloqueur, 100/100 avec.
+- Bouclier discret dans la barre d'adresse avec le nombre de pubs bloquées sur la page ; un clic ouvre le panneau :
+  bloquer ou autoriser ce site (liste blanche mémorisée), interrupteur général, versions des listes,
+  mise à jour hebdomadaire facultative (désactivée par défaut, contacte seulement easylist.to). Textes FR / EN / ES.
+
 ## 1.8.2 — 23/11/2026 — Thème du système sous Linux
 - Correctif : avec un bureau Linux en mode sombre, l'interface et la page d'accueil restaient claires
   (sous Linux, Electron signale le système sombre mais les pages voient toujours « clair »).
