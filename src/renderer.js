@@ -4,7 +4,8 @@ const DDG = 'https://duckduckgo.com/?q=';
 const AHMIA = 'https://ahmia.fi/search/?q=';
 const HOME = 'home.html';
 const GITHUB = 'https://github.com/Kdl-Tech/kdl-privacy-dev-browser';
-const DOWNLOAD_URL = 'https://kdl-tech.fr/kdl-privacy-dev-browser/';   // page de téléchargement officielle
+const DOWNLOAD_URL = 'https://kdl-tech.fr/kdl-privacy-dev-browser/';
+const SOUTIEN = 'https://buymeacoffee.com/kdltech';   // soutien financier (décision Karim 27/11)   // page de téléchargement officielle
 
 const urlbar = document.getElementById('urlbar');
 const lock = document.getElementById('lock');
@@ -620,6 +621,9 @@ document.getElementById('btn-settings').onclick = () => {
   document.getElementById('s-clearnow').onclick = async () => { playClearFX(); await window.kdl.clearAll(); toast(tr('settings.cleared')); };
 };
 
+// --- Soutenir KDL TECH ---
+document.getElementById('btn-support').onclick = () => window.kdl.openExternal(SOUTIEN);
+
 // --- À propos / version ---
 document.getElementById('btn-about').onclick = async () => {
   let info = { name: 'KDL Privacy Dev Browser', version: '1.3.0' };
@@ -637,12 +641,15 @@ document.getElementById('btn-about').onclick = async () => {
       <button class="dl-os-btn" data-os="appimage"><svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M12 12v9M3 8l9 4 9-4"/></svg>Linux<small>.AppImage</small></button>
     </div>
     <button id="about-gh" class="btn-full btn-accent">${tr('about.github')}</button>
+    <button id="about-support" class="btn-full" style="margin-top:8px">${tr('support.menu')}</button>
+    <small class="muted">${tr('support.note')}</small>
     <small class="muted">${tr('about.free')}</small>
     <small class="muted">${tr('about.ai')}</small>
     <aside data-kdl-promo data-app="privacy-browser" style="margin-top:14px"></aside>
   `);
   panelBody.querySelectorAll('.dl-os-btn').forEach((b) => b.onclick = () => window.kdl.openExternal(DOWNLOAD_URL));
   document.getElementById('about-gh').onclick = () => window.kdl.openExternal(GITHUB);
+  document.getElementById('about-support').onclick = () => window.kdl.openExternal(SOUTIEN);
   // L'encart promo est injecté après le DOMContentLoaded initial (panneau dynamique) :
   // on redéclenche son montage explicitement (kdl/kdl-promo.js).
   if (window.KDLPromo) window.KDLPromo.monter();

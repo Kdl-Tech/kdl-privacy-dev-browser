@@ -1,5 +1,10 @@
 # Changelog — KDL Privacy Dev Browser
 
+## 1.9.1 — 06/12/2026 — Soutenir KDL TECH
+- Nouvelle entrée « Soutenir KDL TECH ☕ » dans le menu et bouton dans « À propos » : un café offert (Buy Me a Coffee)
+  aide une jeune entreprise à garder Privacy Browser gratuit. Rien n’est envoyé : le lien s’ouvre dans votre navigateur.
+  Textes FR / EN / ES.
+
 ## 1.9.0 — 05/12/2026 — Bloqueur de publicités intégré
 - Bloqueur de publicités complet, 100 % local : listes EasyList et EasyPrivacy embarquées (licence GPLv3 / CC BY-SA,
   voir `src/listes/LICENCE-LISTES.txt`), moteur libre @ghostery/adblocker (MPL-2.0), en plus des 232 domaines KDL.

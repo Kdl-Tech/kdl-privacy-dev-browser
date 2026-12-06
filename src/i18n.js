@@ -212,6 +212,8 @@
     'about.github': 'Voir sur GitHub',
     'about.free': 'Logiciel libre et gratuit. Non affilié à DuckDuckGo, au Tor Project ni à Ahmia.',
     'about.ai': 'KDL IA : petite IA locale gratuite, avec la possibilité de connecter votre propre IA (API).',
+    'support.menu': 'Soutenir KDL TECH ☕',
+    'support.note': 'Privacy Browser reste gratuit. Un café offert aide une jeune entreprise à le faire vivre.',
 
     'zoom.reset': 'Zoom réinitialisé (100 %)',
     'zoom.level': 'Zoom {pct} %',
@@ -705,6 +707,8 @@
     'about.github': 'View on GitHub',
     'about.free': 'Free and open-source software. Not affiliated with DuckDuckGo, the Tor Project or Ahmia.',
     'about.ai': 'KDL IA: a small free local AI, plus the option to connect your own AI (API).',
+    'support.menu': 'Support KDL TECH ☕',
+    'support.note': 'Privacy Browser stays free. Buying us a coffee helps a young company keep it going.',
 
     'zoom.reset': 'Zoom reset (100%)',
     'zoom.level': 'Zoom {pct}%',
@@ -1198,6 +1202,8 @@
     'about.github': 'Ver en GitHub',
     'about.free': 'Software libre y gratuito. Sin afiliación con DuckDuckGo, el Tor Project ni Ahmia.',
     'about.ai': 'KDL IA: una pequeña IA local gratuita, con la posibilidad de conectar su propia IA (API).',
+    'support.menu': 'Apoyar a KDL TECH ☕',
+    'support.note': 'Privacy Browser sigue siendo gratuito. Un café ayuda a una empresa joven a mantenerlo.',
 
     'zoom.reset': 'Zoom restablecido (100 %)',
     'zoom.level': 'Zoom {pct} %',
